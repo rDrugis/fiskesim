@@ -606,6 +606,25 @@ if (want('mydata')) {
   }
 }
 
+// ---------- Robusthet: ødelagt lokal lagring og ondsinnede verdier i en fangst (som fra en venn) skal ikke krasje eller kjøre kode ----------
+if (want('robust')) {
+  const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 } }), pg = await ctx.newPage(), errs = [];
+  pg.on('pageerror', (e) => errs.push(String(e).slice(0, 200)));
+  await pg.addInitScript(() => { try {
+    localStorage.setItem('fiskesim.plasser', '{"x":1}'); localStorage.setItem('fiskesim.algoSel', '5');
+    localStorage.setItem('fiskesim.fangst', JSON.stringify([{ client_id: 'r1', caught_at: '2026-10-03T08:00:00.000Z', species: '<img src=x onerror="window.__xss=1">', count: 1, lon: 5.27, lat: 60.52, dirty: false,
+      env: { vaer: { temp: '<b>x</b>', vindfra: 'abc' }, tide: { stiger: true, neste: { typ: '<img src=x onerror="window.__xss=2">', t: 'nope' } }, mane: 5 }, algo: { sp: 'lange' }, note: '<script>window.__xss=3</script>' }, 7, null]));
+  } catch (e) {} });
+  await pg.goto(BASE + '?sted=60.52,5.27&z=13', { waitUntil: 'load' });
+  const ok = await waitFor(pg, () => !!(window.fiskesim && window.fiskesim.app && window.fiskesim.app.fangst), 30000);
+  await pg.waitForTimeout(2000);
+  await pg.click('[data-a="fangst"]').catch(() => {}); await pg.waitForTimeout(500);
+  await pg.click('.fangst [data-id="r1"]').catch(() => {}); await pg.waitForTimeout(800);
+  const r = { lastet: ok, detalj: await pg.evaluate(() => document.querySelector('.fangst')?.innerText.replace(/\s+/g, ' ').slice(0, 300)), xss: await pg.evaluate(() => window.__xss || 0), errs };
+  await pg.screenshot({ path: join(OUT, 'robust.png') });
+  log('robust', JSON.stringify(r)); await ctx.close();
+}
+
 // ---------- Fargekart for algoritmen (Kartlag → Fiskeplasser → Fargekart) ----------
 if (want('heat')) {
   for (const [vw, vh, tag, sel] of [[1280, 800, 'pc', ['lange']], [390, 844, 'mobil', []]]) {

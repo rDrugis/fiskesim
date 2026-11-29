@@ -21,7 +21,7 @@ export class Punkter {
   get on() { return !!this.cloud.user; }
   changed() {
     const u = this.cloud.user || null; if (u === this.user) return;
-    this.user = u; this.list = u ? load(LS(u), []) : []; this.draw();
+    this.user = u; this.list = u ? load(LS(u), []) : []; if (!Array.isArray(this.list)) this.list = []; this.list = this.list.filter((p) => p && p.client_id && isFinite(p.lon) && isFinite(p.lat)); this.draw();
     if (u) this.sync().catch(() => {});
   }
   store() { if (this.user) save(LS(this.user), this.list); this.draw(); }

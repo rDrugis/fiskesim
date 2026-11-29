@@ -10,8 +10,8 @@ const save = (k, v) => { try { localStorage.setItem('fiskesim.' + k, JSON.string
 export class AlgoLayer {
   constructor(api, { onNote = () => {}, onSaved = () => {}, onReport = null } = {}) {
     this.api = api; this.onNote = onNote; this.onSaved = onSaved; this.onReport = onReport;
-    this.on = load('algo', false); this.sel = load('algoSel', []).filter((k) => !HIDDEN.includes(k)); this.mon = load('algoMon', 'now');
-    this.markers = []; this.saved = load('plasser', []); this.savedMarkers = [];
+    this.on = load('algo', false); this.sel = (Array.isArray(load('algoSel', [])) ? load('algoSel', []) : []).filter((k) => !HIDDEN.includes(k)); this.mon = load('algoMon', 'now');
+    this.markers = []; this.saved = load('plasser', []); if (!Array.isArray(this.saved)) this.saved = []; this.saved = this.saved.filter((x) => x && isFinite(x.lat) && isFinite(x.lon)); this.savedMarkers = [];
     this.timer = 0; this.heat = load('algoHeat', false); this.heatIds = new Set();
     api.map.on('moveend', () => this.schedule());
     api.onStyle(() => { this.heatIds.clear(); this.drawHeat(); });

@@ -146,3 +146,6 @@ begin
     env = excluded.env, algo = excluded.algo, updated_at = now()
   where public.catches.logget_av = fra;
 end $$;
+-- Grense på størrelsen av env/algo (forholdene og algoritmeforslaget per fangst), 29.11.2026
+alter table public.catches add constraint catches_json_ok check (
+  octet_length(coalesce(env::text, '')) <= 10000 and octet_length(coalesce(algo::text, '')) <= 5000) not valid;

@@ -38,7 +38,8 @@ const norErr = (e) => {
 };
 
 export class Cloud {
-  constructor() { this.s = ls.get(LS_SESSION, null); this.log = ls.get(LS_LOG, []); this.listeners = new Set(); this.syncing = false; }
+  constructor() { this.s = ls.get(LS_SESSION, null); this.log = ls.get(LS_LOG, []); if (!Array.isArray(this.log)) this.log = []; else this.log = this.log.filter((c) => c && typeof c === 'object' && c.client_id);
+    if (this.s && (typeof this.s !== 'object' || !this.s.access_token)) this.s = null; this.listeners = new Set(); this.syncing = false; }
   on(fn) { this.listeners.add(fn); return () => this.listeners.delete(fn); }
   emit() { for (const f of this.listeners) f(); }
   get user() { return this.s && this.s.username; }

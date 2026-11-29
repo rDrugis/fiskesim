@@ -197,7 +197,7 @@ export class FangstPanel {
     const d = new Date(c.caught_at), row = (k, v) => (v || v === 0 ? `<div><span>${k}</span><b>${v}</b></div>` : '');
     return `${this.head(c.no_catch ? 'Ingen fangst' : `${c.count > 1 ? c.count + ' × ' : ''}${esc(this.name(c.species))}`, true)}
       <div class="fa-kv">${o ? row('Fisker', esc(o.user)) : ''}${row('Tid', `${d.getDate()}. ${MND[d.getMonth()]} ${d.getFullYear()} kl. ${pad(d.getHours())}:${pad(d.getMinutes())}`)}${row('Posisjon', `<span class="num">${fmtLat(c.lat)} ${fmtLon(c.lon)}</span>`)}${row('Dybde', c.depth_m != null ? Math.round(c.depth_m) + ' m' : '')}
-      ${row('Total vekt', c.weight_kg ? fmt(c.weight_kg, 1) + ' kg' : '')}${row('Lengde', c.length_cm ? fmt(c.length_cm) + ' cm' : '')}${row('Fisketid', c.effort_min ? c.effort_min + ' min' : '')}${row('Redskap', esc(c.gear || ''))}${row('Agn', esc(c.bait || ''))}${row('Notat', esc(c.note || ''))}${c.andres ? row('Andres fisk', (c.andres_navn ? esc(c.andres_navn) + ' · ' + (c.giFeil ? 'ikke levert: ' + esc(c.giFeil) : c.gitt === c.andres_navn ? 'logget på kontoen deres' : this.cloud.user ? 'sendes til kontoen deres' : 'logg inn for å sende den til dem') + ' · ' : '') + 'teller ikke for deg') : ''}${c.logget_av ? row('Logget av', esc(c.logget_av)) : ''}${c.algo ? row('Algoritmeforslag', esc(c.algo.sp.map((k, i) => this.name(k) + (c.algo.sc && c.algo.sc[i] != null ? ' ' + c.algo.sc[i] : '')).join(', '))) : ''}</div>
+      ${row('Total vekt', c.weight_kg ? fmt(c.weight_kg, 1) + ' kg' : '')}${row('Lengde', c.length_cm ? fmt(c.length_cm) + ' cm' : '')}${row('Fisketid', c.effort_min ? c.effort_min + ' min' : '')}${row('Redskap', esc(c.gear || ''))}${row('Agn', esc(c.bait || ''))}${row('Notat', esc(c.note || ''))}${c.andres ? row('Andres fisk', (c.andres_navn ? esc(c.andres_navn) + ' · ' + (c.giFeil ? 'ikke levert: ' + esc(c.giFeil) : c.gitt === c.andres_navn ? 'logget på kontoen deres' : this.cloud.user ? 'sendes til kontoen deres' : 'logg inn for å sende den til dem') + ' · ' : '') + 'teller ikke for deg') : ''}${c.logget_av ? row('Logget av', esc(c.logget_av)) : ''}${c.algo && Array.isArray(c.algo.sp) ? row('Algoritmeforslag', esc(c.algo.sp.map((k, i) => this.name(k) + (Array.isArray(c.algo.sc) && c.algo.sc[i] != null ? ' ' + c.algo.sc[i] : '')).join(', '))) : ''}</div>
       ${this.htmlEnv(c)}
       <div class="furow"><button class="btn" data-f="show">Vis i kartet</button>${o ? '' : `<button class="btn" data-f="edit">Endre</button><button class="btn" data-f="del">${this.delAsk ? 'Sikker? Slett' : 'Slett'}</button>`}</div>`;
   }
@@ -209,16 +209,21 @@ export class FangstPanel {
     this.form(caught ? { species: this.names.has(sp) ? sp : 'ukjent', count: 1 } : null, !caught, info);
   }
   // «Forholdene da fisken ble tatt»: vær, tidevann og måne for fangstens tid og plass
+  // forholdene kan komme fra andre (fangst logget av en venn), så alt sjekkes og escapes; feil data gir «ikke tilgjengelig», aldri krasj
   htmlEnv(c) {
     const e = c.env; if (!e) return '<p class="pmut">Henter vær, tidevann og måne …</p>';
-    const w = e.vaer, td = e.tide, m = e.mane, row = (k, v) => (v || v === 0 ? `<div><span>${k}</span><b>${v}</b></div>` : '');
-    const hm = (iso) => { const d = new Date(iso); return pad(d.getHours()) + ':' + pad(d.getMinutes()); };
-    return `<h3 class="fa-envh">Forholdene da fisken ble tatt</h3><div class="fa-kv">` +
-      (w ? row('Temperatur', fmt(w.temp, 1) + ' °C') + row('Vind', `${fmt(w.vind, 0)} m/s fra ${dirName(w.vindfra)}${w.kast != null ? ` (kast ${fmt(w.kast, 0)})` : ''}`) +
-        row('Lufttrykk', `${fmt(w.trykk, 0)} hPa${w.trykk3t != null ? (Math.abs(w.trykk3t) < 1 ? ', stabilt' : w.trykk3t > 0 ? ', stigende' : ', fallende') : ''}`) + row('Skydekke', fmt(w.sky, 0) + ' %') +
-        (w.nedbor ? row('Nedbør', fmt(w.nedbor, 1) + ' mm/t') : '') + (w.solopp ? row('Sol', hm(w.solopp + 'Z') + '–' + hm(w.solned + 'Z')) : '') : row('Vær', 'ikke tilgjengelig')) +
-      (td ? row('Tidevann', `${td.stiger ? 'Stigende' : 'Synkende'}${td.neste ? ` · ${td.neste.typ} ${hm(td.neste.t)}` : ''}`) : row('Tidevann', 'ikke tilgjengelig her')) +
-      row('Måne', `${m.fase} (${m.lys} %)`) + `</div>`;
+    try {
+      const o = (x) => (x && typeof x === 'object' ? x : null), n = (x) => (typeof x === 'number' && isFinite(x) ? x : null);
+      const w = o(e.vaer), td = o(e.tide), m = o(e.mane), row = (k, v) => (v || v === 0 ? `<div><span>${k}</span><b>${v}</b></div>` : '');
+      const hm = (iso) => { const d = new Date(iso); return isNaN(d) ? '–' : pad(d.getHours()) + ':' + pad(d.getMinutes()); };
+      const tr = w && n(w.trykk3t), nx = td && o(td.neste);
+      return `<h3 class="fa-envh">Forholdene da fisken ble tatt</h3><div class="fa-kv">` +
+        (w ? row('Temperatur', fmt(n(w.temp), 1) + ' °C') + row('Vind', `${fmt(n(w.vind), 0)} m/s fra ${esc(dirName(n(w.vindfra)) || '–')}${n(w.kast) != null ? ` (kast ${fmt(n(w.kast), 0)})` : ''}`) +
+          row('Lufttrykk', `${fmt(n(w.trykk), 0)} hPa${tr != null ? (Math.abs(tr) < 1 ? ', stabilt' : tr > 0 ? ', stigende' : ', fallende') : ''}`) + row('Skydekke', fmt(n(w.sky), 0) + ' %') +
+          (n(w.nedbor) ? row('Nedbør', fmt(n(w.nedbor), 1) + ' mm/t') : '') + (typeof w.solopp === 'string' && typeof w.solned === 'string' ? row('Sol', hm(w.solopp + 'Z') + '–' + hm(w.solned + 'Z')) : '') : row('Vær', 'ikke tilgjengelig')) +
+        (td ? row('Tidevann', `${td.stiger ? 'Stigende' : 'Synkende'}${nx ? ` · ${esc(String(nx.typ || ''))} ${hm(nx.t)}` : ''}`) : row('Tidevann', 'ikke tilgjengelig her')) +
+        (m ? row('Måne', `${esc(String(m.fase || ''))} (${fmt(n(m.lys), 0)} %)`) : '') + `</div>`;
+    } catch (err) { return '<p class="pmut">Forholdene er ikke tilgjengelige</p>'; }
   }
   form(c, noCatch, preset = null) {
     if (!preset) this.algoInfo = null;
