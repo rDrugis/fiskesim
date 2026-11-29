@@ -99,6 +99,7 @@ export class Cloud {
         c.giPending = false;
       } catch (e) {
         if (/fant_ikke_bruker/.test(e.message)) { c.giFeil = `fant ingen bruker «${navn}»`; c.giPending = false; }
+        else if (/for_mange/.test(e.message)) { c.giFeil = 'du har logget 75 fangster på andre siste døgn – prøver igjen senere'; }
         else if (/gi_fangst|fjern_gitt|function|404/i.test(e.message) || e.status === 404) { c.giFeil = 'ikke satt opp i databasen ennå'; }
         else throw e;
       }

@@ -236,7 +236,7 @@ export class FangstPanel {
         </div>
         <div class="fa-none${nc ? '' : ' hidden'}"><label class="fuin">Hvor lenge du fisket, min<input name="effort_min" inputmode="numeric" value="${e.effort_min ?? ''}"></label></div>
         <div class="fugrid"><label class="fuin fa-wide">Redskap<select name="gear"><option value=""></option>${GEAR.map((g) => `<option${e.gear === g ? ' selected' : ''}>${g}</option>`).join('')}</select></label><label class="fuin">Agn<input name="bait" value="${esc(e.bait || '')}"></label></div>
-        <label class="fuin">Notat<input name="note" value="${esc(e.note || '')}"></label>
+        <label class="fuin">Notat<input name="note" maxlength="1000" value="${esc(e.note || '')}"></label>
         <div class="furow"><button class="btn primary" type="submit">Lagre</button></div>
       </form>
 `;

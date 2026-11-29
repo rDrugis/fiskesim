@@ -118,3 +118,31 @@ create policy points_select on public.points for select using (user_id = auth.ui
 create policy points_insert on public.points for insert with check (user_id = auth.uid());
 create policy points_update on public.points for update using (user_id = auth.uid()) with check (user_id = auth.uid());
 create policy points_delete on public.points for delete using (user_id = auth.uid());
+-- Grenser mot misbruk, 29.11.2026: lengde på tekstfelt og maks 75 fangster logget på andre per døgn
+alter table public.catches add constraint catches_tekst_ok check (
+  char_length(coalesce(note, '')) <= 1000 and char_length(coalesce(species, '')) <= 40
+  and char_length(coalesce(gear, '')) <= 100 and char_length(coalesce(bait, '')) <= 100
+  and char_length(coalesce(andres_navn, '')) <= 24) not valid;
+create index if not exists catches_gitt on public.catches (logget_av, created_at) where logget_av is not null;
+create or replace function public.gi_fangst(mottaker text, rad jsonb) returns void language plpgsql security definer set search_path = public as $$
+declare til uuid; fra text; cid text;
+begin
+  select username into fra from public.profiles where id = auth.uid();
+  if fra is null then raise exception 'ikke_innlogget'; end if;
+  select id into til from public.profiles where username = lower(mottaker);
+  if til is null then raise exception 'fant_ikke_bruker'; end if;
+  if til = auth.uid() then return; end if;
+  cid := 'fra-' || (rad->>'client_id');
+  if not exists (select 1 from public.catches where user_id = til and client_id = cid)
+     and (select count(*) from public.catches where logget_av = fra and created_at > now() - interval '1 day') >= 75 then
+    raise exception 'for_mange';
+  end if;
+  delete from public.catches where client_id = cid and logget_av = fra and user_id <> til;
+  insert into public.catches (user_id, client_id, caught_at, species, count, weight_kg, length_cm, released, no_catch, lon, lat, depth_m, gear, bait, note, env, algo, andres, logget_av, updated_at)
+  select til, cid, r.caught_at, r.species, greatest(r.count, 1), r.weight_kg, r.length_cm, false, false, r.lon, r.lat, r.depth_m, r.gear, r.bait, r.note, r.env, r.algo, false, fra, now()
+  from jsonb_populate_record(null::public.catches, rad) r
+  on conflict (user_id, client_id) do update set caught_at = excluded.caught_at, species = excluded.species, count = excluded.count, weight_kg = excluded.weight_kg,
+    length_cm = excluded.length_cm, lon = excluded.lon, lat = excluded.lat, depth_m = excluded.depth_m, gear = excluded.gear, bait = excluded.bait, note = excluded.note,
+    env = excluded.env, algo = excluded.algo, updated_at = now()
+  where public.catches.logget_av = fra;
+end $$;
