@@ -37,18 +37,21 @@ export function applyExtra(D) {
     D.algo.kveite.kilde = (D.algo.kveite.kilde || []).concat(['gran_kveite', 'aof_hylle', 'fbc_halibut']);
     D.algo.kveite.hvorfor = (D.algo.kveite.hvorfor || '') + '; hyller – nesten flatt parti helt inntil en kant ned mot dypere vann';
   }
-  /* ---- Lysing: slak bakke med fin bunn, 40–150 m (Fiskesim) ----
-     Fiskeskolen (muntlig, nov. 2026): lysinga liker fine sedimenter i slak bakke, gjerne 40–100 m. Brukerens egen tur
-     22.11.2026 ved Hamre/Klokkarneset passet med dette (fangst i skråningen på ca. 70–80 m). Fiskeguide (NJFF) bruker
-     70–150 m med flat bunn og nær dypere vann. Her strekkes kjernedypet opp til 40 m, slak bakke får vekt 0.6 og flat
-     bunn halveres. Myk bunn og «nær dypere vann» er uendret. Usikkert: bygger på én kilde og én tur. */
+  /* ---- Lysing: slak bakke med fin bunn, helst 70–100 m (Fiskesim) ----
+     Fiskeskolen (muntlig, nov. 2026): lysinga liker fine sedimenter i slak bakke, gjerne 40–100 m. Havforskningsinstituttet
+     (via blogg-research 25.11.2026): flatere mudderbunn 70–150 m nær dypere vann, små hauger og litt strøm hjelper.
+     Brukerens egne fangster 21. og 22.11.2026 ble tatt i bakker på ca. 70–80 m; algoritmens nr. 1 den 22.11 var en flate på 161 m.
+     2.12.2026: før fikk nesten alle slake fjordsider 96–99 poeng og var umulige å skille. Nå er kjernedypet 70–100 m
+     (avtar mot 35 og 170 m), slak bakke veier like mye som «nær dypere vann», og små topper og smale sund gir litt ekstra.
+     Testet på blokker á ca. 175 m i et område i indre Hordaland i november: brukerens tre fangster fra 21.11 havnet på
+     plass 3, 8 og 5 i området rundt (før: 3, 7 og 16), og 44 blokker mot før 162 fikk 90 poeng eller mer. Usikkert: én dag, ett område. */
   SRC.fiskeskolen_lysing = ['Seeberg Fiskeskolen (muntlig, nov. 2026): lysing liker fine sedimenter i slak bakke, gjerne 40–100 m', 'https://www.youtube.com/results?search_query=Fiskeskolen+lysing'];
   if (D.algo.lysing) {
     D.algo.lysing.core = [70, 100]; D.algo.lysing.range = [35, 170];
     D.algo.lysing.w = { neardeep: 1, slake: 1, flat: 0.3 };
     D.algo.lysing.b = { knoll: 0.15, sund: 0.1 };
     D.algo.lysing.kilde = (D.algo.lysing.kilde || []).concat(['fiskeskolen_lysing']);
-    D.algo.lysing.hvorfor = 'slakke bakker og flater med myk bunn på ca. 40–150 m nær dypere vann (Fiskeskolen: fine sedimenter i slak bakke, gjerne 40–100 m)';
+    D.algo.lysing.hvorfor = 'slakke bakker med myk bunn, helst 70–100 m, nær dypere vann; litt ekstra for små topper og smale sund (Fiskeskolen: fine sedimenter i slak bakke, gjerne 40–100 m)';
   }
   /* ---- Gjennomgang av ventelisten (26.11.2026) ----
      Bare endringer med støtte i mer enn én kilde, eller som retter en for streng regel, er tatt med. Fangstloggen er tynn
