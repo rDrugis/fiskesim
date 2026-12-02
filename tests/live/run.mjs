@@ -615,7 +615,7 @@ if (want('lysgrid')) {
   const out = await pg.evaluate(async () => { const A = window.fiskesim.ALGO, t = A.viewTiles({ s: 60.50, w: 5.22, n: 60.60, e: 5.45 }), res = [];
     for (const [tx, ty] of t) { try { const r = await A.atGrid(tx, ty, 11, 'lysing'); res.push(...(r.blocks || [])); } catch (e) { res.push(['feil', String(e)]); } }
     return { ruter: t.length, blokker: res }; });
-  await writeFile(join(OUT, 'lysgrid-' + (await pg.evaluate(() => window.fiskesim.ALGO.R.algo.lysing.core.join('-'))) + '.json'), JSON.stringify(out));
+  await writeFile(join(OUT, 'lysgrid-' + (await pg.evaluate(() => JSON.stringify(window.fiskesim.ALGO.R.algo.lysing.core.concat(window.fiskesim.ALGO.R.algo.lysing.range, Object.values(window.fiskesim.ALGO.R.algo.lysing.w), Object.values(window.fiskesim.ALGO.R.algo.lysing.b || {}))).replace(/[^0-9.]+/g, '_'))) + '.json'), JSON.stringify(out));
   log('lysgrid', out.ruter, out.blokker.length); await ctx.close();
 }
 

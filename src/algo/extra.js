@@ -44,8 +44,9 @@ export function applyExtra(D) {
      bunn halveres. Myk bunn og «nær dypere vann» er uendret. Usikkert: bygger på én kilde og én tur. */
   SRC.fiskeskolen_lysing = ['Seeberg Fiskeskolen (muntlig, nov. 2026): lysing liker fine sedimenter i slak bakke, gjerne 40–100 m', 'https://www.youtube.com/results?search_query=Fiskeskolen+lysing'];
   if (D.algo.lysing) {
-    D.algo.lysing.core = [40, 150];
-    D.algo.lysing.w = { neardeep: 1, slake: 0.6, flat: 0.3 };
+    D.algo.lysing.core = [70, 100]; D.algo.lysing.range = [35, 170];
+    D.algo.lysing.w = { neardeep: 1, slake: 1, flat: 0.3 };
+    D.algo.lysing.b = { knoll: 0.15, sund: 0.1 };
     D.algo.lysing.kilde = (D.algo.lysing.kilde || []).concat(['fiskeskolen_lysing']);
     D.algo.lysing.hvorfor = 'slakke bakker og flater med myk bunn på ca. 40–150 m nær dypere vann (Fiskeskolen: fine sedimenter i slak bakke, gjerne 40–100 m)';
   }
