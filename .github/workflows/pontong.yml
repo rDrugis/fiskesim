@@ -1,0 +1,21 @@
+# Engangsretting 7.12.2026: tegn Nordhordlandsbrua sine pongtonger igjen i kartdata v5 (bunnen under er fortsatt sjø).
+name: pontong
+on: { workflow_dispatch: {} }
+permissions: { contents: write, actions: write }
+jobs:
+  rett:
+    runs-on: ubuntu-latest
+    env: { GH_TOKEN: '${{ github.token }}' }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - run: |
+          mkdir -p v4 v5
+          gh release download kartdata-vestland-v4 -p vestland.tar -D /tmp/a && tar -xf /tmp/a/vestland.tar -C v4 && rm -r /tmp/a
+          gh release download kartdata-vestland-v5 -p vestland.tar -D /tmp/b && tar -xf /tmp/b/vestland.tar -C v5 && rm -r /tmp/b
+      - run: node tools/vector/pontong.mjs v4 v5
+      - run: |
+          tar -cf vestland.tar -C v5 . && ls -la vestland.tar
+          gh release upload kartdata-vestland-v5 vestland.tar --clobber
+      - run: gh workflow run pages.yml --ref main

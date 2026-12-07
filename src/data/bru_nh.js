@@ -11,7 +11,7 @@ const BM = BRU_NH.map(([la, lo]) => [RM * lo * D2R, RM * Math.log(Math.tan(Math.
 const COS = Math.cos(60.52 * D2R);
 export const BRU_R = 30; // meter
 
-function distM(x, y) { // avstand i meter fra et punkt (web-mercator) til linja
+export function distM(x, y) { // avstand i meter fra et punkt (web-mercator) til linja
   let best = Infinity;
   for (let k = 1; k < BM.length; k++) {
     const [ax, ay] = BM[k - 1], [bx, by] = BM[k], vx = bx - ax, vy = by - ay;
@@ -28,7 +28,7 @@ export function nearBruNH(bb, r = BRU_R) {
 /**
  * Gjør bru-cellene om til sjø (og, med isCoarse, grove intervaller innen rC meter fra brua til nærmeste loddete klasse). cls: −1 = land, −2 = tørrfall, ellers klasse. bb = [x0, y0, x1, y1] i web-mercator for hele rutenettet (N × N).
  * Klassen hentes fra nærmeste sjøcelle (bredde-først fra kanten av bru-området), så kurvene går rett gjennom.
- * @returns {Uint8Array|null} merke for cellene innen r fra brua (null hvis brua ikke er i nærheten)
+ * @returns {Uint8Array|null} merke: 1 = innen r fra brua, 3 = pongtong (var land, tegnes fortsatt); null hvis brua ikke er i nærheten
  */
 export function openBruNH(cls, N, bb, r = BRU_R, isCoarse = null, rC = 150) {
   if (!nearBruNH(bb, Math.max(r, isCoarse ? rC : 0))) return null;
@@ -51,6 +51,8 @@ export function openBruNH(cls, N, bb, r = BRU_R, isCoarse = null, rC = 150) {
   }
   // ikke nådd: pongtong blir land igjen (skal ikke skje), grovt intervall beholder sin klasse
   for (const p of todo) if (cls[p] === -9) cls[p] = mark[p] === 1 && orig.get(p) === -1 ? -1 : orig.get(p);
+  // pongtongene (land i sjøkartet) merkes med 3, så de fortsatt kan tegnes – bunnen under er sjø
+  for (const p of todo) if (orig.get(p) === -1 && cls[p] >= 0) mark[p] = 3;
   return mark;
 }
 /** Fjern punkter [i, j, dybde, …] (rutenett-koordinater) som ligger innen r fra brua. */

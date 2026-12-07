@@ -153,16 +153,17 @@ function isletMask(c2, N) {
 }
 
 // Beregner dybde for en flis. Lagrer bare kjernen pluss en kant (keep) for å spare minne.
-function finish(c2, N, res, prior, keep, core = SIZE, pts = null) {
+function finish(c2, N, res, prior, keep, core = SIZE, pts = null, bmk = null) {
   const t0 = performance.now();
-  try { return finishInner(c2, N, res, prior, keep, core, pts); } finally { STATS.comp.push([Math.round(t0), Math.round(performance.now() - t0), N]); }
+  try { return finishInner(c2, N, res, prior, keep, core, pts, bmk); } finally { STATS.comp.push([Math.round(t0), Math.round(performance.now() - t0), N]); }
 }
-function finishInner(c2, N, res, prior, keep, core, pts) {
+function finishInner(c2, N, res, prior, keep, core, pts, bmk = null) {
   let water = 0;
   for (let p = 0; p < N * N; p++) if (c2[p] !== -1) water++;
   openBridges(c2, N, N, res);
   // flytebruer: pongtongene er små «holmer» på rekke. Bunnen under regnes som sjø, men pongtongene tegnes fortsatt
   const pont = new Uint8Array(N * N); openPontoons(c2, N, N, res, pont, DYB_ALL);
+  if (bmk) for (let p = 0; p < N * N; p++) if (bmk[p] === 3) pont[p] = 1; // Nordhordlandsbrua (src/data/bru_nh.js)
   const dep = water ? contourDepth(c2, N, N, res, DYB_ALL, prior, MARG, Math.max(2, Math.round(22 / res))) : null;
   // glatt flate innenfor intervallene (ca. BLUR_M meter), mot kammer ved taggete kurver i dypet
   // målte punkter (loddskudd og grunner): dybden der de ligger, og jevn overgang derfra til neste kjente dybde
@@ -229,9 +230,9 @@ function computeCoarse(z, x, y) {
     const [mx0, my0, mx1, my1] = tileMerc(z, x, y);
     const px = (mx1 - mx0) / SIZE, N = SIZE + 2 * MARG;
     const bb = [mx0 - MARG * px, my0 - MARG * px, mx1 + MARG * px, my1 + MARG * px];
-    const c2 = await wmsClasses(bb, N); openBruNH(c2, N, bb);
+    const c2 = await wmsClasses(bb, N); const bmk = openBruNH(c2, N, bb);
     const res = px * Math.cos(latOfMercY((my0 + my1) / 2) * Math.PI / 180);
-    const out = finish(c2, N, res, null, z === CZ ? KEEP_C : KEEP_F);
+    const out = finish(c2, N, res, null, z === CZ ? KEEP_C : KEEP_F, SIZE, null, bmk);
     await idbPut('c' + key, out);
     return out;
   }), 14);
@@ -298,7 +299,7 @@ function computeOne(z, x, y) {
     const px = (mx1 - mx0) / SIZE, N = SIZE + 2 * MARG;
     const bb = [mx0 - MARG * px, my0 - MARG * px, mx1 + MARG * px, my1 + MARG * px];
     const ptsP = wfsCells(bb, px); ptsP.catch(() => {});
-    const [c2, parent] = await Promise.all([wmsClasses(bb, N), parentP]); openBruNH(c2, N, bb);
+    const [c2, parent] = await Promise.all([wmsClasses(bb, N), parentP]); const bmk = openBruNH(c2, N, bb);
     const res = px * Math.cos(latOfMercY((my0 + my1) / 2) * Math.PI / 180);
     let prior = null;
     if (parent && parent.dep) {
@@ -310,7 +311,7 @@ function computeOne(z, x, y) {
       prior = blurNaN(prior, N, Math.max(1, Math.round(f * 1.5)), 2);
     }
     const pts = await ptsP.catch(() => null);
-    const out = finish(c2, N, res, prior, KEEP_F, SIZE, pts);
+    const out = finish(c2, N, res, prior, KEEP_F, SIZE, pts, bmk);
     // uten punkter (henting feilet) lagres flisa bare i minnet, så den regnes på nytt med punkter neste besøk
     if (pts) await idbPut('f' + key, out);
     return out;

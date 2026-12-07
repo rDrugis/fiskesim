@@ -41,10 +41,12 @@ function ptsIn(bb, px, src) {
   for (let k = 0; k < s.length; k += 3) out.push((s[k] - bb[0]) / px - 0.5, (bb[3] - s[k + 1]) / px - 0.5, Math.max(0, s[k + 2]));
   return out;
 }
+let LAST_MK = null; // pongtongmerker fra siste finish (3 = pongtong, tegnes)
 function finish(cls, N, res, prior, pts, dtm = null, bb = null) {
   // Nordhordlandsbrua: pongtongene er sjø med intervallet fra sjøen rundt, så bunnen ikke regnes ut fra dem (src/data/bru_nh.js).
   // Sjøkartets egne intervaller og loddskudd beholdes som de er.
-  if (bb) { const mk = openBruNH(cls, N, bb); if (mk && dtm) for (let p = 0; p < N * N; p++) if (mk[p]) dtm[p] = NaN; }
+  LAST_MK = null;
+  if (bb) { const mk = openBruNH(cls, N, bb); if (mk && dtm) for (let p = 0; p < N * N; p++) if (mk[p]) dtm[p] = NaN; LAST_MK = mk; }
   let water = 0; for (let p = 0; p < N * N; p++) if (cls[p] !== -1) water++;
   if (!water) return null;
   const dep = contourDepth(cls, N, N, res, IV, prior, MARG, Math.max(2, Math.round(22 / res)));
@@ -78,14 +80,14 @@ function blurNaN(a, N, r, reps) {
   }
   return src;
 }
-async function save(z, x, y, dep, cls, N) {
+async function save(z, x, y, dep, cls, N, mk = LAST_MK) {
   const S = SIZE, M = S * S, buf = new Uint8Array(M * 4), d16 = new Uint16Array(buf.buffer, 0, M);
   let wet = 0;
   for (let j = 0; j < S; j++) for (let i = 0; i < S; i++) {
     const q = (j + MARG) * N + i + MARG, p = j * S + i, c = cls[q], d = dep ? dep[q] : NaN;
     if (c !== -1 && d === d) { d16[p] = (Math.max(-500, Math.min(60000, Math.round(d * 10))) + 65536) % 65536; wet++; } else d16[p] = 65535;
     buf[M * 2 + p] = c >= 0 ? c + 1 : 0;
-    buf[M * 3 + p] = coarse(c) ? 1 : 0;
+    buf[M * 3 + p] = mk && mk[q] === 3 ? 3 : coarse(c) ? 1 : 0;
   }
   if (!wet) return false;
   const f = join(OUT, String(z), String(x), y + '.bin.gz'); await mkdir(dirname(f), { recursive: true });
