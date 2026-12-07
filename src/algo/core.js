@@ -10,6 +10,7 @@
 //  • Beste punkt i hver blokk på ca. 175 m, minst 350 m mellom forslag, ikke nærmere oppdrett enn ca. 120 m,
 //    og ekstra poeng i fiskeplasser fiskerne har registrert for samme art og måned.
 //  • Til slutt kontrolleres dybden for hvert forslag hos Kartverket; passer den ikke, tas forslaget bort.
+import { BRU_NH } from '../data/bru_nh.js';
 import FG from './fgdata.js';
 import { applyExtra } from './extra.js';
 
@@ -25,8 +26,6 @@ export const VERSION = ALV + '+fs8'; // Fiskeguide-versjon + Fiskesims tillegg (
 
 export const clamp01 = (v) => v < 0 ? 0 : v > 1 ? 1 : v;
 export const RM = 6378137, D2R = Math.PI / 180;
-// Nordhordlandsbrua: pongtongrekka (Flatøy → Klauvskallen), lest av Fiskesims kart 7.12.2026
-const BRU_NH = [[60.5301, 5.25697], [60.52735, 5.26005], [60.52643, 5.26108], [60.52554, 5.26211], [60.5247, 5.26322], [60.52389, 5.26447], [60.52312, 5.26584], [60.52242, 5.2673], [60.52176, 5.26886], [60.5211, 5.27062]];
 export const merc = (lat, lon) => [RM * lon * D2R, RM * Math.log(Math.tan(Math.PI / 4 + lat * D2R / 2))];
 export const unmerc = (x, y) => [(2 * Math.atan(Math.exp(y / RM)) - Math.PI / 2) / D2R, x / RM / D2R];
 export const rd = (v, n) => { const f = Math.pow(10, n); return Math.round(v * f) / f; };
