@@ -8,7 +8,7 @@ import { decodeDybdelag, DYB_ALL, GEN0, generalSLD, generalClassOf, parseWfsPoin
 import { contourDepth, diffuseWithin, fitPoints, despike } from '../data/contourdepth.js';
 import { UTM33 } from '../geo/proj.js';
 import { openBridges, openPontoons } from '../data/thinland.js';
-import { openBruNH, dropPtsBruNH } from '../data/bru_nh.js';
+import { openBruNH } from '../data/bru_nh.js';
 import { fetchCached, SRC } from '../data/sources.js';
 import { PAL, rgb } from '../map/palette.js';
 import { NGU_CLS } from '../data/terrainbuild.js';
@@ -229,7 +229,7 @@ function computeCoarse(z, x, y) {
     const [mx0, my0, mx1, my1] = tileMerc(z, x, y);
     const px = (mx1 - mx0) / SIZE, N = SIZE + 2 * MARG;
     const bb = [mx0 - MARG * px, my0 - MARG * px, mx1 + MARG * px, my1 + MARG * px];
-    const c2 = await wmsClasses(bb, N); openBruNH(c2, N, bb, undefined, (k) => k >= GEN0);
+    const c2 = await wmsClasses(bb, N); openBruNH(c2, N, bb);
     const res = px * Math.cos(latOfMercY((my0 + my1) / 2) * Math.PI / 180);
     const out = finish(c2, N, res, null, z === CZ ? KEEP_C : KEEP_F);
     await idbPut('c' + key, out);
@@ -298,7 +298,7 @@ function computeOne(z, x, y) {
     const px = (mx1 - mx0) / SIZE, N = SIZE + 2 * MARG;
     const bb = [mx0 - MARG * px, my0 - MARG * px, mx1 + MARG * px, my1 + MARG * px];
     const ptsP = wfsCells(bb, px); ptsP.catch(() => {});
-    const [c2, parent] = await Promise.all([wmsClasses(bb, N), parentP]); openBruNH(c2, N, bb, undefined, (k) => k >= GEN0);
+    const [c2, parent] = await Promise.all([wmsClasses(bb, N), parentP]); openBruNH(c2, N, bb);
     const res = px * Math.cos(latOfMercY((my0 + my1) / 2) * Math.PI / 180);
     let prior = null;
     if (parent && parent.dep) {
@@ -309,7 +309,7 @@ function computeOne(z, x, y) {
       // (f.eks. Klauvskallen under Nordhordlandsbrua)
       prior = blurNaN(prior, N, Math.max(1, Math.round(f * 1.5)), 2);
     }
-    const pts = dropPtsBruNH(await ptsP.catch(() => null), N, bb);
+    const pts = await ptsP.catch(() => null);
     const out = finish(c2, N, res, prior, KEEP_F, SIZE, pts);
     // uten punkter (henting feilet) lagres flisa bare i minnet, så den regnes på nytt med punkter neste besøk
     if (pts) await idbPut('f' + key, out);

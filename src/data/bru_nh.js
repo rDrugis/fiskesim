@@ -1,7 +1,8 @@
 // Nordhordlandsbrua: pongtongene står som små «øyer» (land) i sjøkartet. Rundt land regnes dybden mot 0, så det
 // ble grunner og kurver rundt hver pongtong, og tidligere ble pongtongene fylt med én dybdeklasse (flekker).
-// Her gjøres alt innen ca. 30 m fra pongtongrekka om til sjø med klassen fra nærmeste sjø (ingen flertallsfyll),
-// og loddskudd/grunner som ligger på selve brua tas bort. Bare denne brua (brukerens ønske 7.12.2026).
+// Her gjøres land innen ca. 30 m fra pongtongrekka om til sjø med klassen fra nærmeste sjø (ingen flertallsfyll).
+// Sjøkartets intervaller og loddskudd endres ikke – bunnen skal bare ikke regnes ut fra pongtongene.
+// Bare denne brua (brukerens ønske 7.12.2026).
 // Linja (Flatøy → Klauvskallen) er lest av kartet; midtpunktet stemmer med brua sitt offisielle koordinat.
 export const BRU_NH = [[60.5301, 5.25697], [60.52735, 5.26005], [60.52643, 5.26108], [60.52554, 5.26211], [60.5247, 5.26322],
   [60.52389, 5.26447], [60.52312, 5.26584], [60.52242, 5.2673], [60.52176, 5.26886], [60.5211, 5.27062]];

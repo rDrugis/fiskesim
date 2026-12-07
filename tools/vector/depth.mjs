@@ -9,7 +9,7 @@ import { join, dirname } from 'node:path';
 import { gzipSync } from 'node:zlib';
 import { contourDepth, diffuseWithin, fitPoints } from '../../src/data/contourdepth.js';
 import { blendDtm, dtmOn } from '../dtm/blend.mjs';
-import { openBruNH, dropPtsBruNH } from '../../src/data/bru_nh.js';
+import { openBruNH } from '../../src/data/bru_nh.js';
 
 const [DATA, RAS, OUT, DTM] = process.argv.slice(2);
 const NDTM = 1024;
@@ -42,8 +42,9 @@ function ptsIn(bb, px, src) {
   return out;
 }
 function finish(cls, N, res, prior, pts, dtm = null, bb = null) {
-  // Nordhordlandsbrua: pongtongene er sjø, og punkter på brua tas bort (src/data/bru_nh.js)
-  if (bb) { const mk = openBruNH(cls, N, bb, undefined, coarse); if (mk) { pts = dropPtsBruNH(pts, N, bb); if (dtm) for (let p = 0; p < N * N; p++) if (mk[p]) dtm[p] = NaN; } }
+  // Nordhordlandsbrua: pongtongene er sjø med intervallet fra sjøen rundt, så bunnen ikke regnes ut fra dem (src/data/bru_nh.js).
+  // Sjøkartets egne intervaller og loddskudd beholdes som de er.
+  if (bb) { const mk = openBruNH(cls, N, bb); if (mk && dtm) for (let p = 0; p < N * N; p++) if (mk[p]) dtm[p] = NaN; }
   let water = 0; for (let p = 0; p < N * N; p++) if (cls[p] !== -1) water++;
   if (!water) return null;
   const dep = contourDepth(cls, N, N, res, IV, prior, MARG, Math.max(2, Math.round(22 / res)));

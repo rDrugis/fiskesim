@@ -13,7 +13,7 @@ jobs:
     steps:
       - name: Finn den nyeste utgivelsen som ikke er kontrollert
         run: |
-          for t in kartdata-vestland-v4 kartdata-vestland-v3; do
+          for t in kartdata-vestland-v5 kartdata-vestland-v4 kartdata-vestland-v3; do
             B=$(gh release view "$t" -R "$R" --json body -q .body 2>/dev/null) || continue
             echo "$B" | grep -q '^Kontrollert' && { echo "$t er allerede kontrollert"; continue; }
             echo "T=$t" >> $GITHUB_ENV; echo "kontrollerer $t"; break

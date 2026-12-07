@@ -1,4 +1,4 @@
-# Publiserer nettsiden med den nyeste kontrollerte kartdataen for Vestland (v4: med nabofylker og havområder, v3: med terrengmodellen, ellers v2).
+# Publiserer nettsiden med den nyeste kontrollerte kartdataen for Vestland (v5: Nordhordlandsbrua rettet 7.12.2026, v4: med nabofylker og havområder, v3: med terrengmodellen, ellers v2).
 # Krever at Settings → Pages → Source er «GitHub Actions».
 name: pages
 on:
@@ -20,7 +20,7 @@ jobs:
         run: |
           mkdir -p _site/pre && cp -r index.html assets LICENSE LICENSES _site/
           T=kartdata-vestland-v2
-          for t in kartdata-vestland-v4 kartdata-vestland-v3; do
+          for t in kartdata-vestland-v5 kartdata-vestland-v4 kartdata-vestland-v3; do
             if gh release view "$t" --json body -q .body 2>/dev/null | grep -q '^Kontrollert'; then T=$t; break; fi
           done
           echo "kartdata: $T"
