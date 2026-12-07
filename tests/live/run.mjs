@@ -634,6 +634,18 @@ if (want('bru')) {
   }
 }
 
+// ---------- Poeng per blokk for flere arter i desember rundt Salhus/Hordvik (fangster sammenlignes utenfor GitHub) ----------
+if (want('desgrid')) {
+  const ctx = await browser.newContext({ viewport: { width: 800, height: 600 } }), pg = await ctx.newPage();
+  await pg.goto(BASE + '?sted=60.53,5.29&z=11', { waitUntil: 'load' });
+  await waitFor(pg, () => !!(window.fiskesim && window.fiskesim.ALGO), 30000);
+  const out = await pg.evaluate(async () => { const A = window.fiskesim.ALGO, t = A.viewTiles({ s: 60.50, w: 5.22, n: 60.56, e: 5.38 }), res = [];
+    for (const [tx, ty] of t) { try { const r = await A.atGrid(tx, ty, 12, ['lange', 'brosme', 'sei', 'lysing', 'torsk']); res.push(...(r.blocks || [])); } catch (e) { res.push(['feil', String(e)]); } }
+    return { ruter: t.length, blokker: res }; });
+  await writeFile(join(OUT, 'desgrid.json'), JSON.stringify(out));
+  log('desgrid', out.ruter, out.blokker.length); await ctx.close();
+}
+
 // ---------- Robusthet: ødelagt lokal lagring og ondsinnede verdier i en fangst (som fra en venn) skal ikke krasje eller kjøre kode ----------
 if (want('robust')) {
   const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 } }), pg = await ctx.newPage(), errs = [];
