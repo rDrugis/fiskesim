@@ -229,7 +229,7 @@ function computeCoarse(z, x, y) {
     const [mx0, my0, mx1, my1] = tileMerc(z, x, y);
     const px = (mx1 - mx0) / SIZE, N = SIZE + 2 * MARG;
     const bb = [mx0 - MARG * px, my0 - MARG * px, mx1 + MARG * px, my1 + MARG * px];
-    const c2 = await wmsClasses(bb, N); openBruNH(c2, N, bb);
+    const c2 = await wmsClasses(bb, N); openBruNH(c2, N, bb, undefined, (k) => k >= GEN0);
     const res = px * Math.cos(latOfMercY((my0 + my1) / 2) * Math.PI / 180);
     const out = finish(c2, N, res, null, z === CZ ? KEEP_C : KEEP_F);
     await idbPut('c' + key, out);
@@ -298,7 +298,7 @@ function computeOne(z, x, y) {
     const px = (mx1 - mx0) / SIZE, N = SIZE + 2 * MARG;
     const bb = [mx0 - MARG * px, my0 - MARG * px, mx1 + MARG * px, my1 + MARG * px];
     const ptsP = wfsCells(bb, px); ptsP.catch(() => {});
-    const [c2, parent] = await Promise.all([wmsClasses(bb, N), parentP]); openBruNH(c2, N, bb);
+    const [c2, parent] = await Promise.all([wmsClasses(bb, N), parentP]); openBruNH(c2, N, bb, undefined, (k) => k >= GEN0);
     const res = px * Math.cos(latOfMercY((my0 + my1) / 2) * Math.PI / 180);
     let prior = null;
     if (parent && parent.dep) {

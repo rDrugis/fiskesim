@@ -25,20 +25,22 @@ export function nearBruNH(bb, r = BRU_R) {
   return BM.some(([x, y]) => x > bb[0] - m - 1500 && x < bb[2] + m + 1500 && y > bb[1] - m - 1500 && y < bb[3] + m + 1500);
 }
 /**
- * Gjør bru-cellene om til sjø. cls: −1 = land, −2 = tørrfall, ellers klasse. bb = [x0, y0, x1, y1] i web-mercator for hele rutenettet (N × N).
+ * Gjør bru-cellene om til sjø (og, med isCoarse, grove intervaller innen rC meter fra brua til nærmeste loddete klasse). cls: −1 = land, −2 = tørrfall, ellers klasse. bb = [x0, y0, x1, y1] i web-mercator for hele rutenettet (N × N).
  * Klassen hentes fra nærmeste sjøcelle (bredde-først fra kanten av bru-området), så kurvene går rett gjennom.
  * @returns {Uint8Array|null} merke for cellene innen r fra brua (null hvis brua ikke er i nærheten)
  */
-export function openBruNH(cls, N, bb, r = BRU_R) {
-  if (!nearBruNH(bb, r)) return null;
+export function openBruNH(cls, N, bb, r = BRU_R, isCoarse = null, rC = 150) {
+  if (!nearBruNH(bb, Math.max(r, isCoarse ? rC : 0))) return null;
   const px = (bb[2] - bb[0]) / N, mark = new Uint8Array(N * N); let any = false;
   for (let j = 0; j < N; j++) { const y = bb[3] - (j + 0.5) * px;
-    for (let i = 0; i < N; i++) if (distM(bb[0] + (i + 0.5) * px, y) <= r) { mark[j * N + i] = 1; any = true; } }
+    for (let i = 0; i < N; i++) { const d = distM(bb[0] + (i + 0.5) * px, y); if (d <= r) { mark[j * N + i] = 1; any = true; } else if (isCoarse && d <= rC) mark[j * N + i] = 2; } }
   if (!any) return null;
-  const todo = []; for (let p = 0; p < N * N; p++) if (mark[p] && cls[p] === -1) { cls[p] = -9; todo.push(p); }
+  // Sjøkartet har et grovt intervall (f.eks. 100–500 m, ikke loddet) i skyggen under brua. Det ble en grunn flekk rundt
+  // pongtongene. Nær brua (rC) får slike celler klassen til nærmeste loddete sjø i stedet, så bunnen går jevnt under brua.
+  const orig = new Map(); const todo = []; for (let p = 0; p < N * N; p++) if ((mark[p] === 1 && cls[p] === -1) || (mark[p] && isCoarse && cls[p] >= 0 && isCoarse(cls[p]))) { orig.set(p, cls[p]); cls[p] = -9; todo.push(p); }
   // bredde-først fra sjøen rundt: hver celle får klassen til nærmeste sjøcelle
   let front = []; for (const p of todo) { const i = p % N, j = (p / N) | 0;
-    for (const q of [i > 0 ? p - 1 : -1, i < N - 1 ? p + 1 : -1, j > 0 ? p - N : -1, j < N - 1 ? p + N : -1]) if (q >= 0 && cls[q] >= 0) { front.push([p, cls[q]]); break; } }
+    for (const q of [i > 0 ? p - 1 : -1, i < N - 1 ? p + 1 : -1, j > 0 ? p - N : -1, j < N - 1 ? p + N : -1]) if (q >= 0 && cls[q] >= 0 && !(isCoarse && isCoarse(cls[q]))) { front.push([p, cls[q]]); break; } }
   while (front.length) {
     const next = [];
     for (const [p, c] of front) { if (cls[p] !== -9) continue; cls[p] = c; }
@@ -46,7 +48,8 @@ export function openBruNH(cls, N, bb, r = BRU_R) {
       for (const q of [i > 0 ? p - 1 : -1, i < N - 1 ? p + 1 : -1, j > 0 ? p - N : -1, j < N - 1 ? p + N : -1]) if (q >= 0 && cls[q] === -9) next.push([q, c]); }
     front = next;
   }
-  for (const p of todo) if (cls[p] === -9) cls[p] = -1; // ingen sjø i nærheten (skal ikke skje)
+  // ikke nådd: pongtong blir land igjen (skal ikke skje), grovt intervall beholder sin klasse
+  for (const p of todo) if (cls[p] === -9) cls[p] = mark[p] === 1 && orig.get(p) === -1 ? -1 : orig.get(p);
   return mark;
 }
 /** Fjern punkter [i, j, dybde, …] (rutenett-koordinater) som ligger innen r fra brua. */

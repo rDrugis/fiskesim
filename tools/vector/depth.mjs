@@ -43,7 +43,7 @@ function ptsIn(bb, px, src) {
 }
 function finish(cls, N, res, prior, pts, dtm = null, bb = null) {
   // Nordhordlandsbrua: pongtongene er sjø, og punkter på brua tas bort (src/data/bru_nh.js)
-  if (bb) { const mk = openBruNH(cls, N, bb); if (mk) { pts = dropPtsBruNH(pts, N, bb); if (dtm) for (let p = 0; p < N * N; p++) if (mk[p]) dtm[p] = NaN; } }
+  if (bb) { const mk = openBruNH(cls, N, bb, undefined, coarse); if (mk) { pts = dropPtsBruNH(pts, N, bb); if (dtm) for (let p = 0; p < N * N; p++) if (mk[p]) dtm[p] = NaN; } }
   let water = 0; for (let p = 0; p < N * N; p++) if (cls[p] !== -1) water++;
   if (!water) return null;
   const dep = contourDepth(cls, N, N, res, IV, prior, MARG, Math.max(2, Math.round(22 / res)));
