@@ -621,10 +621,10 @@ if (want('lysgrid')) {
 
 // ---------- Nordhordlandsbrua: pongtongene skal ikke påvirke bunnen (Fiskekart og algoritmen) ----------
 if (want('bru')) {
-  for (const z of [13.5, 15, 16.3]) {
+  for (const z of [16.3, 17.3, 18.3]) {
     const ctx = await browser.newContext({ viewport: { width: 1100, height: 800 } }), pg = await ctx.newPage();
     await pg.addInitScript(() => { try { localStorage.setItem('fiskesim.algo', 'true'); localStorage.setItem('fiskesim.algoHeat', 'true'); localStorage.setItem('fiskesim.algoSel', JSON.stringify(['lange'])); localStorage.setItem('fiskesim.algoMon', '12'); } catch (e) {} });
-    await pg.goto(BASE + '?sted=60.5245,5.2635&z=' + z, { waitUntil: 'load' });
+    await pg.goto(BASE + '?sted=60.52323,5.26572&z=' + z, { waitUntil: 'load' });
     await waitFor(pg, () => !!(window.fiskesim && window.fiskesim.app && window.fiskesim.app.algo), 30000);
     await waitFor(pg, () => { const a = window.fiskesim.app.algo; return a.res ? 1 : null; }, 300000, 2000); await pg.waitForTimeout(4000);
     await pg.screenshot({ path: join(OUT, `bru-z${z}.png`) });
