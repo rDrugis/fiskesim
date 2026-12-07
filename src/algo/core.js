@@ -21,10 +21,12 @@ export const ART = DATA.art, SRC = DATA.src;
    topp, liten topp og grop måles mot bunnen ca. 400 m unna. */
 export const FCFG = { e0: 15, e1: 75, pk: 30, kn: 10, bs: 30, fo: 8, fl: 40, s0: 5, s1: 10, s2: 35, s3: 25 };
 export const ALV = 'a12', ACELL = 10, ATILE = 6000, AMAXT = 24, AKEEP = 8;
-export const VERSION = ALV + '+fs7'; // Fiskeguide-versjon + Fiskesims tillegg (endres når resultatet kan endre seg)
+export const VERSION = ALV + '+fs8'; // Fiskeguide-versjon + Fiskesims tillegg (endres når resultatet kan endre seg)
 
 export const clamp01 = (v) => v < 0 ? 0 : v > 1 ? 1 : v;
 export const RM = 6378137, D2R = Math.PI / 180;
+// Nordhordlandsbrua: pongtongrekka (Flatøy → Klauvskallen), lest av Fiskesims kart 7.12.2026
+const BRU_NH = [[60.5301, 5.25697], [60.52735, 5.26005], [60.52643, 5.26108], [60.52554, 5.26211], [60.5247, 5.26322], [60.52389, 5.26447], [60.52312, 5.26584], [60.52242, 5.2673], [60.52176, 5.26886], [60.5211, 5.27062]];
 export const merc = (lat, lon) => [RM * lon * D2R, RM * Math.log(Math.tan(Math.PI / 4 + lat * D2R / 2))];
 export const unmerc = (x, y) => [(2 * Math.atan(Math.exp(y / RM)) - Math.PI / 2) / D2R, x / RM / D2R];
 export const rd = (v, n) => { const f = Math.pow(10, n); return Math.round(v * f) / f; };
@@ -202,7 +204,7 @@ export function tileGeom(tx, ty) {
 }
 
 export async function computeTile(tx, ty, m, inp, { pause = null, now = new Date(), dbg = null } = {}) {
-  const G = tileGeom(tx, ty), { latC, lonC, cellM, n, mC, W, H, bx, LC, mL, nL, cosL } = G;
+  const G = tileGeom(tx, ty), { latC, lonC, cellM, n, mC, W, H, bx, LC, mL, nL, cosL, bl } = G;
   const { dd, bd, ld, dl, akF, akP, pasF } = inp;
   const N = W * H, D = new Float32Array(N).fill(NaN), DA = new Float32Array(N), DB = new Float32Array(N), LAND = new Uint8Array(N), BT = new Uint8Array(N);
   for (let c = 0; c < N; c++) { const k = c * 4;
@@ -216,6 +218,19 @@ export async function computeTile(tx, ty, m, inp, { pause = null, now = new Date
     for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) { const c = j * W + i; if (!LAND[c]) continue;
       const ci = Math.floor((offL + (i + 0.5) * ACELL) / LC), cj = Math.floor((offL + (j + 0.5) * ACELL) / LC); if (!A[cj * nL + ci]) LAND[c] = 0; }
     if (dl) { LND = new Uint8Array(nL * nL); for (let c = 0; c < nL * nL; c++) if (dl[c * 4 + 3] <= 200 && A[c]) LND[c] = 1; } }
+  /* Nordhordlandsbrua: pongtongene står som «land» i dybdelaget. De gjøres om til sjø med dybden rundt, så de ikke gir
+     nær land, kanter eller smale sund. Bare denne brua (brukerens ønske 7.12.2026); linja er pongtongrekka fra Flatøy til Klauvskallen. */
+  { const BM = BRU_NH.map(([la, lo]) => merc(la, lo)), R = 30 / cosL, R2 = R * R;
+    const near = (x, y) => { for (let k = 1; k < BM.length; k++) { const [ax, ay] = BM[k - 1], [bx2, by] = BM[k], vx = bx2 - ax, vy = by - ay, t = Math.max(0, Math.min(1, ((x - ax) * vx + (y - ay) * vy) / (vx * vx + vy * vy))), dx = x - ax - t * vx, dy = y - ay - t * vy; if (dx * dx + dy * dy <= R2) return true; } return false; };
+    if (BM.some(([x, y]) => x > bx[0] - R && x < bx[2] + R && y > bx[1] - R && y < bx[3] + R)) {
+      const fix = [];
+      for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) { const c = j * W + i; if (LAND[c] && near(bx[0] + (i + 0.5) * ACELL, bx[3] - (j + 0.5) * ACELL)) { LAND[c] = 0; fix.push(c); } }
+      // dybdeintervall fra nærmeste sjø, ring for ring
+      for (let pass = 0; pass < 12; pass++) { const got = [];
+        for (const c of fix) { if (!isNaN(D[c])) continue; for (const q of [c - 1, c + 1, c - W, c + W]) if (q >= 0 && q < N && !isNaN(D[q])) { got.push([c, q]); break; } }
+        if (!got.length) break; for (const [c, q] of got) { DA[c] = DA[q]; DB[c] = DB[q]; D[c] = D[q]; } }
+      if (LND || LA) { const G = LND || LA; for (let j = 0; j < nL; j++) for (let i = 0; i < nL; i++) { const c = j * nL + i; if (G[c] && near(bl[0] + (i + 0.5) * LC, bl[3] - (j + 0.5) * LC)) G[c] = 0; } }
+    } }
   /* smale sund (der tidevannsstrømmen ofte går sterkere): på et grovere rutenett med 2,3 km kant */
   const SU = (LND || LA) ? sundGrid(LND || LA, nL, LC * cosL, mL, ATILE / LC) : null;
   /* dybden mellom dybdekurvene (i stedet for midten av intervallet) */
