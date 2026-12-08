@@ -41,7 +41,12 @@ function db() {
 async function idb(mode, fn) { const d = await db(); if (!d) return null; return new Promise((res) => { try { const tx = d.transaction('t', mode); const rq = fn(tx.objectStore('t')); tx.oncomplete = () => res(rq && rq.result); tx.onerror = () => res(null); } catch (e) { res(null); } }); }
 
 /* ---------- rutene ---------- */
-const tkey = (tx, ty, m) => VERSION + '|' + tx + '|' + ty + '|' + m;
+/* dyprenner for lange og brosme (av/på i Kartlag; slås helt av ved å fjerne bR i extra.js) */
+let RENNE = true;
+try { RENNE = JSON.parse(localStorage.getItem('fiskesim.algoRenne') ?? 'true') !== false; } catch (e) {}
+export const renneOn = () => RENNE;
+export function setRenne(on) { RENNE = !!on; try { localStorage.setItem('fiskesim.algoRenne', JSON.stringify(RENNE)); } catch (e) {} }
+const tkey = (tx, ty, m) => VERSION + (RENNE ? '' : '-r0') + '|' + tx + '|' + ty + '|' + m;
 const ATC = new Map(), ATP = new Map(), AVER = new Map();
 export function viewTiles(b) {
   const [x0, y0] = merc(b.s, b.w), [x1, y1] = merc(b.n, b.e), out = [];
@@ -68,7 +73,7 @@ async function atCompute(tx, ty, m, grid, exp) {
   // bare geometri og egenskapene algoritmen bruker sendes til tråden
   const slim = (fs) => fs && fs.map((f) => ({ geometry: f.geometry, properties: f.properties }));
   const id = ++wid;
-  const res = await new Promise((res, rej) => { wwait.set(id, { res, rej }); worker(tx * 7 + ty * 13).postMessage({ id, tx, ty, m, now: Date.now(), grid, exp, wfs: { akF: slim(akF), akP: slim(akP), pasF: slim(pasF) } }); });
+  const res = await new Promise((res, rej) => { wwait.set(id, { res, rej }); worker(tx * 7 + ty * 13).postMessage({ id, tx, ty, m, now: Date.now(), grid, exp, renne: RENNE, wfs: { akF: slim(akF), akP: slim(akP), pasF: slim(pasF) } }); });
   return { k: tkey(tx, ty, m), ts: Date.now(), nD: res.nD, nB: res.nB, c: res.c, h: res.h, blocks: res.blocks };
 }
 /* testkrok: poeng per blokk på ca. 175 m for én art i én rute (brukes av live-testen, lagres ikke) */
@@ -187,6 +192,7 @@ export function algoLines(r) {
   if (fe.slake > 0.6 && (r.P.w.slake || 0) > 0) out.push('Slak bakke: bunnen skrår jevnt, ca. ' + fmt(fe.mn, 0) + '–' + fmt(fe.mx, 0) + ' m like rundt');
   else if (fe.flat > 0.7 && (r.P.w.flat || 0) > 0) out.push('Flat bunn');
   if (fe.sund > 0.4 && ((r.P.b && r.P.b.sund) || 0) > 0) out.push('Smalt sund (ca. ' + fmt(Math.round(fe.sundW / 50) * 50, 0) + ' m bredt) – her går tidevannsstrømmen ofte sterkere');
+  if (fe.renne > 0.4 && RENNE && R.algo[r.sp].bR) out.push('Dyprenne: bunnen stiger på begge sider på tvers – en renne der lange og brosme kan følge bunnen (nytt, test)');
   if (fe.neardeep && (r.P.w.neardeep || 0) > 0) out.push('Nær dypere vann');
   if (fe.shore && (r.P.w.shore || 0) > 0) out.push(fe.shore === 1 ? 'Nær land (under ca. 100 m)' : 'Ca. 100–300 m fra land');
   const bu = R.algo[r.sp].bunn;

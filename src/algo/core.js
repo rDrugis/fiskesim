@@ -22,7 +22,7 @@ export const ART = DATA.art, SRC = DATA.src;
    topp, liten topp og grop måles mot bunnen ca. 400 m unna. */
 export const FCFG = { e0: 15, e1: 75, pk: 30, kn: 10, bs: 30, fo: 8, fl: 40, s0: 5, s1: 10, s2: 35, s3: 25 };
 export const ALV = 'a12', ACELL = 10, ATILE = 6000, AMAXT = 24, AKEEP = 8;
-export const VERSION = ALV + '+fs8'; // Fiskeguide-versjon + Fiskesims tillegg (endres når resultatet kan endre seg)
+export const VERSION = ALV + '+fs9'; // Fiskeguide-versjon + Fiskesims tillegg (endres når resultatet kan endre seg)
 
 export const clamp01 = (v) => v < 0 ? 0 : v > 1 ? 1 : v;
 export const RM = 6378137, D2R = Math.PI / 180;
@@ -160,7 +160,7 @@ export function sundGrid(LA, nL, step, m0, nIn) {
   return { s: S, w: Wd };
 }
 
-/* TEST (gren test-renner). Bunnform i stor målestokk og dyprenner, på det grove rutenettet (dl = Dybdelag grovt, nL × nL).
+/* Bunnform i stor målestokk og dyprenner (test 8.12.2026; bare rennene er i bruk, for lange og brosme), på det grove rutenettet (dl = Dybdelag grovt, nL × nL).
    m: snittdybden innen ca. 1 km (bare sjøbunn) – sammenlignes med punktets dybde, så «høyt/lavt i landskapet».
    r: renne – bunnen stiger minst ca. 10 m på begge sider på tvers (innen 200–500 m), mens den ikke stiger langs (ca. 300 m),
    0–255. Land på siden teller som stigning. Bare grove former: data innenfor 12 nm er 50 m (Kartverket). */
@@ -233,7 +233,7 @@ export function tileGeom(tx, ty) {
   return { x0, y0, x1, y1, latC, lonC, cosL, cellM, n, mC, W, H, bx, LC, mL, nL, bl };
 }
 
-export async function computeTile(tx, ty, m, inp, { pause = null, now = new Date(), dbg = null } = {}) {
+export async function computeTile(tx, ty, m, inp, { pause = null, now = new Date(), dbg = null, renne = false } = {}) {
   const G = tileGeom(tx, ty), { latC, lonC, cellM, n, mC, W, H, bx, LC, mL, nL, cosL, bl } = G;
   const { dd, bd, ld, dl, akF, akP, pasF } = inp;
   const N = W * H, D = new Float32Array(N).fill(NaN), DA = new Float32Array(N), DB = new Float32Array(N), LAND = new Uint8Array(N), BT = new Uint8Array(N);
@@ -265,7 +265,7 @@ export async function computeTile(tx, ty, m, inp, { pause = null, now = new Date
   const SU = (LND || LA) ? sundGrid(LND || LA, nL, LC * cosL, mL, ATILE / LC) : null;
   /* dybden mellom dybdekurvene (i stedet for midten av intervallet) */
   { const Z = interpDepth(DA, DB, LAND, W, H, cellM, 2); for (let c = 0; c < N; c++) if (!isNaN(D[c])) D[c] = Z[c]; }
-  /* TEST (gren test-renner): bunnform i stor målestokk og renner, på det grove rutenettet med 2,3 km kant */
+  /* bunnform i stor målestokk og dyprenner, på det grove rutenettet med 2,3 km kant (se broadGrid) */
   const BR = dl ? broadGrid(dl, LND || LA, nL, LC * cosL, mL, ATILE / LC) : null;
   /* nabopunkter som faste forskyvninger (marginen er større enn største radius, så ingen grensesjekk trengs) */
   const rr = (mt) => Math.max(1, Math.round(mt / cellM)), r1 = rr(120), r2 = rr(400), r3 = rr(600), r4 = rr(100), r5 = rr(300);
@@ -315,6 +315,7 @@ export async function computeTile(tx, ty, m, inp, { pause = null, now = new Date
   const sps = Object.keys(R.algo).map((sp) => { const P = algoParams(sp, m, latC, lonC, now); if (!P || P.skip) return null;
     const w = Object.entries(P.w), wsum = w.reduce((a, x) => a + x[1], 0), bu = R.algo[sp].bunn;
     let bo = P.b ? Object.entries(P.b) : null; const ex = dbg && dbg.exp && dbg.exp[sp]; if (ex) bo = (bo || []).concat(Object.entries(ex)); /* TEST: ekstra bonuser fra testkroken */
+    if (renne && !ex && R.algo[sp].bR) bo = (bo || []).concat(Object.entries(R.algo[sp].bR)); /* dyprenner (kan slås av i Kartlag) */
     return { sp, P, w, wsum, bu, bo, half: Math.max(1, (P.core[1] - P.core[0]) / 2), mid: (P.core[0] + P.core[1]) / 2 }; }).filter(Boolean);
   const BS = Math.max(4, Math.round(175 / cellM)), nb = Math.ceil(n / BS), bestS = sps.map(() => new Float32Array(nb * nb).fill(-1)), bestC = sps.map(() => new Int32Array(nb * nb));
   const fe = {}; let nD = 0, nB = 0;
