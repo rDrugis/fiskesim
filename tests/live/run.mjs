@@ -654,7 +654,7 @@ if (want('expgrid')) {
   const SP = ['lange', 'brosme', 'sei', 'lyr', 'torsk'], LB = ['lange', 'brosme'], ST = ['sei', 'lyr', 'torsk'];
   const v = (lb, st) => Object.fromEntries([...LB.map((s) => [s, lb]), ...ST.map((s) => [s, st])]);
   const VAR = { base: null, A: v({ renne: 0.3 }, { hoy: 0.3 }), B: v({ lav: 0.3 }, { renne: 0.3 }), C: v({ renne: 0.6, lav: 0.3 }, { hoy: 0.6 }) };
-  const OMR = [['salhus', { s: 60.50, w: 5.22, n: 60.56, e: 5.38 }, [12, 10, 8]], ['sor', { s: 60.04, w: 5.47, n: 60.10, e: 5.53 }, [10]]];
+  const OMR = [['salhus', { s: 60.50, w: 5.22, n: 60.56, e: 5.38 }, [11, 9, 7]], ['sor', { s: 60.04, w: 5.47, n: 60.10, e: 5.53 }, [9]]];
   const out = {};
   for (const [nm, bb, ms] of OMR) for (const m of ms) for (const [vn, ex] of Object.entries(VAR)) {
     const t0 = Date.now();
