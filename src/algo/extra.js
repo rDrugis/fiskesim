@@ -82,10 +82,5 @@ export function applyExtra(D) {
     add('kveite', ['dintur_kveite']); }
   D.art.blakjeft = { no: 'Blåkjeft', lat: 'Helicolenus dactylopterus', col: '#4f6fd8', kort: 'Dype fjorder, ca. 200–800 m', omr: null };
   D.algoUt = String(D.algoUt || '').replace('Flyndrer, blåkjeft og skjellbrosme er ikke med ennå', 'Flyndrer og skjellbrosme er ikke med ennå (blåkjeft er lagt til i Fiskesim)');
-  /* Dyprenner for lange og brosme (8.12.2026, test). Bonus 0,3 der bunnen stiger på begge sider på tvers (se broadGrid i core.js).
-     Test mot brukerens fangster ved Salhus og sør for Bergen: brosme fra plass 371 til 125 av ca. 1350 blokker, lange fra 6 til 4,
-     ingen fangst dårligere. Svakt grunnlag (ca. 6 steder). Kan slås av i Kartlag; fjern disse to linjene for å ta det helt bort. */
-  if (A.lange) A.lange.bR = { renne: 0.3 };
-  if (A.brosme) A.brosme.bR = { renne: 0.3 };
   return D;
 }

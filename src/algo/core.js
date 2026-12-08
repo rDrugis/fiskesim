@@ -22,7 +22,7 @@ export const ART = DATA.art, SRC = DATA.src;
    topp, liten topp og grop måles mot bunnen ca. 400 m unna. */
 export const FCFG = { e0: 15, e1: 75, pk: 30, kn: 10, bs: 30, fo: 8, fl: 40, s0: 5, s1: 10, s2: 35, s3: 25 };
 export const ALV = 'a12', ACELL = 10, ATILE = 6000, AMAXT = 24, AKEEP = 8;
-export const VERSION = ALV + '+fs9'; // Fiskeguide-versjon + Fiskesims tillegg (endres når resultatet kan endre seg)
+export const VERSION = ALV + '+fs8'; // Fiskeguide-versjon + Fiskesims tillegg (endres når resultatet kan endre seg)
 
 export const clamp01 = (v) => v < 0 ? 0 : v > 1 ? 1 : v;
 export const RM = 6378137, D2R = Math.PI / 180;
@@ -160,37 +160,6 @@ export function sundGrid(LA, nL, step, m0, nIn) {
   return { s: S, w: Wd };
 }
 
-/* Bunnform i stor målestokk og dyprenner (test 8.12.2026; bare rennene er i bruk, for lange og brosme), på det grove rutenettet (dl = Dybdelag grovt, nL × nL).
-   m: snittdybden innen ca. 1 km (bare sjøbunn) – sammenlignes med punktets dybde, så «høyt/lavt i landskapet».
-   r: renne – bunnen stiger minst ca. 10 m på begge sider på tvers (innen 200–500 m), mens den ikke stiger langs (ca. 300 m),
-   0–255. Land på siden teller som stigning. Bare grove former: data innenfor 12 nm er 50 m (Kartverket). */
-export function broadGrid(dl, G, nL, step, m0, nIn) {
-  const N = nL * nL, DAl = new Float32Array(N), DBl = new Float32Array(N), Ll = new Uint8Array(N);
-  for (let c = 0; c < N; c++) { const k = c * 4; if (dl[k + 3] > 200) { const iv = depthOf(dl[k]); if (iv) { DAl[c] = iv[0]; DBl[c] = iv[1]; } } else if (G ? G[c] : 1) Ll[c] = 1; }
-  if (G) for (let c = 0; c < N; c++) if (G[c]) Ll[c] = 1;
-  const Z = interpDepth(DAl, DBl, Ll, nL, nL, step, 1);
-  /* summert-areal-tabell for snitt i kvadrat */
-  const W1 = nL + 1, S = new Float64Array(W1 * W1), C = new Uint32Array(W1 * W1);
-  for (let j = 0; j < nL; j++) { let rs = 0, rc = 0; for (let i = 0; i < nL; i++) { const v = Z[j * nL + i]; if (v === v) { rs += v; rc++; } S[(j + 1) * W1 + i + 1] = S[j * W1 + i + 1] + rs; C[(j + 1) * W1 + i + 1] = C[j * W1 + i + 1] + rc; } }
-  const rB = Math.max(2, Math.round(1000 / step)), need = 0.25 * (2 * rB + 1) ** 2, M = new Float32Array(N).fill(NaN), Rn = new Uint8Array(N);
-  const lo = Math.max(0, m0 - 2), hi = Math.min(nL, m0 + nIn + 2);
-  for (let j = lo; j < hi; j++) for (let i = lo; i < hi; i++) {
-    const a = Math.max(0, j - rB), b = Math.min(nL, j + rB + 1), e = Math.max(0, i - rB), f = Math.min(nL, i + rB + 1);
-    const n = C[b * W1 + f] - C[a * W1 + f] - C[b * W1 + e] + C[a * W1 + e];
-    if (n >= need) M[j * nL + i] = (S[b * W1 + f] - S[a * W1 + f] - S[b * W1 + e] + S[a * W1 + e]) / n; }
-  const RS = [200, 350, 500].map((x) => x / step), RA = 300 / step;
-  const at = (i, j, dx, dy, r) => { const ii = Math.round(i + dx * r), jj = Math.round(j + dy * r); return ii < 0 || jj < 0 || ii >= nL || jj >= nL ? -1 : jj * nL + ii; };
-  for (let j = lo; j < hi; j++) for (let i = lo; i < hi; i++) { const c = j * nL + i, d = Z[c]; if (!(d === d) || d < 15) continue;
-    let best = 0;
-    for (let a = 0; a < 4; a++) { const ux = Math.cos(a * Math.PI / 4), uy = Math.sin(a * Math.PI / 4), vx = -uy, vy = ux;
-      const rise = (sx) => { let r = -1; for (const rr of RS) { const q = at(i, j, vx * sx, vy * sx, rr); if (q < 0) continue; const v = Z[q]; const x = Ll[q] ? d : v === v ? d - v : -1; if (x > r) r = x; } return r; };
-      const mr = Math.min(rise(1), rise(-1)); if (mr < 10) continue;
-      let drop = 0; for (const sx of [1, -1]) { const q = at(i, j, ux * sx, uy * sx, RA); if (q < 0) continue; const v = Z[q]; const x = Ll[q] ? d : v === v ? d - v : 0; if (x > drop) drop = x; }
-      const sc = clamp01((mr - 10) / 30) * (1 - clamp01((drop - 5) / 15)) * clamp01((d - 15) / 20); if (sc > best) best = sc; }
-    Rn[c] = Math.round(best * 255); }
-  return { m: M, r: Rn };
-}
-
 /* GeoJSON-hjelpere (avstand i meter fra punkt til flate eller punkt) */
 const toXY = (lat0, lon0) => (lat, lon) => [(lon - lon0) * Math.cos(lat0 * Math.PI / 180) * 111320, (lat - lat0) * 110540];
 function segDist(px, py, ax, ay, bx, by) { const dx = bx - ax, dy = by - ay, L = dx * dx + dy * dy; let t = L ? ((px - ax) * dx + (py - ay) * dy) / L : 0; t = Math.max(0, Math.min(1, t)); return Math.hypot(px - ax - t * dx, py - ay - t * dy); }
@@ -233,7 +202,7 @@ export function tileGeom(tx, ty) {
   return { x0, y0, x1, y1, latC, lonC, cosL, cellM, n, mC, W, H, bx, LC, mL, nL, bl };
 }
 
-export async function computeTile(tx, ty, m, inp, { pause = null, now = new Date(), dbg = null, renne = false } = {}) {
+export async function computeTile(tx, ty, m, inp, { pause = null, now = new Date(), dbg = null } = {}) {
   const G = tileGeom(tx, ty), { latC, lonC, cellM, n, mC, W, H, bx, LC, mL, nL, cosL, bl } = G;
   const { dd, bd, ld, dl, akF, akP, pasF } = inp;
   const N = W * H, D = new Float32Array(N).fill(NaN), DA = new Float32Array(N), DB = new Float32Array(N), LAND = new Uint8Array(N), BT = new Uint8Array(N);
@@ -265,8 +234,6 @@ export async function computeTile(tx, ty, m, inp, { pause = null, now = new Date
   const SU = (LND || LA) ? sundGrid(LND || LA, nL, LC * cosL, mL, ATILE / LC) : null;
   /* dybden mellom dybdekurvene (i stedet for midten av intervallet) */
   { const Z = interpDepth(DA, DB, LAND, W, H, cellM, 2); for (let c = 0; c < N; c++) if (!isNaN(D[c])) D[c] = Z[c]; }
-  /* bunnform i stor målestokk og dyprenner, på det grove rutenettet med 2,3 km kant (se broadGrid) */
-  const BR = dl ? broadGrid(dl, LND || LA, nL, LC * cosL, mL, ATILE / LC) : null;
   /* nabopunkter som faste forskyvninger (marginen er større enn største radius, så ingen grensesjekk trengs) */
   const rr = (mt) => Math.max(1, Math.round(mt / cellM)), r1 = rr(120), r2 = rr(400), r3 = rr(600), r4 = rr(100), r5 = rr(300);
   const dirs = Array.from({ length: 16 }, (_, a) => [Math.cos(a * Math.PI / 8), Math.sin(a * Math.PI / 8)]);
@@ -296,10 +263,6 @@ export async function computeTile(tx, ty, m, inp, { pause = null, now = new Date
     fe.basin = nr >= 12 ? clamp01((fracS - 0.6) / 0.4) * clamp01((d - ringMean) / K.bs) : 0; fe.flat = 1 - clamp01((Sd - K.fo) / K.fl); fe.neardeep = nd; fe.shore = sh;
     fe.slake = clamp01((Sd - K.s0) / K.s1) * (1 - clamp01((Sd - K.s2) / K.s3));             /* slak bakke: jevn helning, verken flat eller bratt */
     if (SU) { const ci = Math.floor((offL + (c % W + 0.5) * ACELL) / LC), cj = Math.floor((offL + (((c / W) | 0) + 0.5) * ACELL) / LC), k = cj * nL + ci; fe.sund = SU.s[k] / 255; fe.sundW = SU.w[k] * 10; } else { fe.sund = 0; fe.sundW = 0; }
-    fe.hoy = 0; fe.lav = 0; fe.renne = 0;
-    if (BR) { const ci = Math.floor((offL + (c % W + 0.5) * ACELL) / LC), cj = Math.floor((offL + (((c / W) | 0) + 0.5) * ACELL) / LC), k = cj * nL + ci, mb = BR.m[k];
-      if (mb === mb) { const bp = mb - d; fe.bpi = bp; fe.hoy = clamp01((bp - 5) / 40); fe.lav = clamp01((-bp - 5) / 40); }
-      fe.renne = BR.r[k] / 255; }
     fe.shelf = 0; fe.shD = 0;
     if (SHELF && d >= 3 && d <= 160) {
       let lmn = d, lmx = d; for (let a = 0; a < O6.length; a++) { const v = D[c + O6[a]]; if (v === v) { if (v < lmn) lmn = v; if (v > lmx) lmx = v; } else if (isLand(c + O6[a])) lmn = 0; }
@@ -314,9 +277,7 @@ export async function computeTile(tx, ty, m, inp, { pause = null, now = new Date
   /* artene: dybdekrav og vekter for måneden; poeng per celle, beste celle i hver blokk på ca. 175 m */
   const sps = Object.keys(R.algo).map((sp) => { const P = algoParams(sp, m, latC, lonC, now); if (!P || P.skip) return null;
     const w = Object.entries(P.w), wsum = w.reduce((a, x) => a + x[1], 0), bu = R.algo[sp].bunn;
-    let bo = P.b ? Object.entries(P.b) : null; const ex = dbg && dbg.exp && dbg.exp[sp]; if (ex) bo = (bo || []).concat(Object.entries(ex)); /* TEST: ekstra bonuser fra testkroken */
-    if (renne && !ex && R.algo[sp].bR) bo = (bo || []).concat(Object.entries(R.algo[sp].bR)); /* dyprenner (kan slås av i Kartlag) */
-    return { sp, P, w, wsum, bu, bo, half: Math.max(1, (P.core[1] - P.core[0]) / 2), mid: (P.core[0] + P.core[1]) / 2 }; }).filter(Boolean);
+    return { sp, P, w, wsum, bu, bo: P.b ? Object.entries(P.b) : null, half: Math.max(1, (P.core[1] - P.core[0]) / 2), mid: (P.core[0] + P.core[1]) / 2 }; }).filter(Boolean);
   const BS = Math.max(4, Math.round(175 / cellM)), nb = Math.ceil(n / BS), bestS = sps.map(() => new Float32Array(nb * nb).fill(-1)), bestC = sps.map(() => new Int32Array(nb * nb));
   const fe = {}; let nD = 0, nB = 0;
   for (let j = 0; j < n; j++) {
