@@ -646,6 +646,26 @@ if (want('desgrid')) {
   log('desgrid', out.ruter, out.blokker.length); await ctx.close();
 }
 
+// ---------- TEST (gren test-renner): stor målestokk og renner, flere vektvarianter (fangster sammenlignes utenfor GitHub) ----------
+if (want('expgrid')) {
+  const ctx = await browser.newContext({ viewport: { width: 800, height: 600 } }), pg = await ctx.newPage();
+  await pg.goto(BASE + '?sted=60.53,5.29&z=11', { waitUntil: 'load' });
+  await waitFor(pg, () => !!(window.fiskesim && window.fiskesim.ALGO), 30000);
+  const SP = ['lange', 'brosme', 'sei', 'lyr', 'torsk'], LB = ['lange', 'brosme'], ST = ['sei', 'lyr', 'torsk'];
+  const v = (lb, st) => Object.fromEntries([...LB.map((s) => [s, lb]), ...ST.map((s) => [s, st])]);
+  const VAR = { base: null, A: v({ renne: 0.3 }, { hoy: 0.3 }), B: v({ lav: 0.3 }, { renne: 0.3 }), C: v({ renne: 0.6, lav: 0.3 }, { hoy: 0.6 }) };
+  const OMR = [['salhus', { s: 60.50, w: 5.22, n: 60.56, e: 5.38 }, [12, 10, 8]], ['sor', { s: 60.04, w: 5.47, n: 60.10, e: 5.53 }, [10]]];
+  const out = {};
+  for (const [nm, bb, ms] of OMR) for (const m of ms) for (const [vn, ex] of Object.entries(VAR)) {
+    const t0 = Date.now();
+    const r = await pg.evaluate(async ({ bb, m, SP, ex }) => { const A = window.fiskesim.ALGO, t = A.viewTiles(bb);
+      const rs = await Promise.all(t.map(([tx, ty]) => A.atGrid(tx, ty, m, SP, ex).then((x) => x.blocks || []).catch((e) => [['feil', String(e)]])));
+      return { ruter: t.length, blokker: rs.flat() }; }, { bb, m, SP, ex });
+    out[nm + '-' + m + '-' + vn] = r; log('expgrid', nm, m, vn, r.ruter, r.blokker.length, Math.round((Date.now() - t0) / 1000) + ' s');
+  }
+  await writeFile(join(OUT, 'expgrid.json'), JSON.stringify(out)); await ctx.close();
+}
+
 // ---------- Robusthet: ødelagt lokal lagring og ondsinnede verdier i en fangst (som fra en venn) skal ikke krasje eller kjøre kode ----------
 if (want('robust')) {
   const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 } }), pg = await ctx.newPage(), errs = [];
