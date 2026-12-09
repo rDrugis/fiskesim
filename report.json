@@ -1,0 +1,20 @@
+{
+ "started": "2026-12-09T18:02:06.745Z",
+ "algo": [],
+ "shots": [
+  {
+   "name": "wx-pc",
+   "url": "?sted=60.5348,5.2955&z=13",
+   "errs": [],
+   "extra": "60°32,088′N 005°17,730′Ø\n✕\n473 m\nVind4 m/s ↓ fra NV\nBølger0,1 m ↓ fra NV · 3 s\nNå · MET\nBølger i 3D her"
+  },
+  {
+   "name": "wx-mob",
+   "url": "?sted=60.5348,5.2955&z=13",
+   "errs": [],
+   "extra": "60°32,088′N 005°17,730′Ø\n✕\n473 m\nHenter vind og bølger …\nBølger i 3D her"
+  }
+ ],
+ "errors": [],
+ "finished": "2026-12-09T18:03:04.660Z"
+}
