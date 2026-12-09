@@ -331,13 +331,31 @@ export class App {
     else if (d.depth < 0) big = 'Tørrfall';
     else {
       big = (d.est ? 'ca. ' : '') + depthText(d.depth);
-      if (d.lo != null) sub = d.est ? `Sjøkartet sier bare ${n1(d.lo)}–${n1(d.hi)} m her – dybden er anslått` : `Sjøkart ${n1(d.lo)}–${n1(d.hi)} m · anslått mellom kurvene`;
+      sub = '<div class="wx"><span class="pmut">Henter vind og bølger …</span></div>';
     }
-    card.innerHTML = head + `<div class="depthbig num">${big}</div>${sub ? `<p class="sub">${sub}</p>` : ''}${sed ? `<p class="sub">Bunn: ${esc(sed)} <span class="tag">NGU</span></p>` : ''}
+    card.innerHTML = head + `<div class="depthbig num">${big}</div>${sub}${sed ? `<p class="sub">Bunn: ${esc(sed)} <span class="tag">NGU</span></p>` : ''}
       <div class="row"><button class="btn primary" data-a="i3d">Bølger i 3D her</button>${this.punkter.on ? '<button class="btn" data-a="ipt">Lagre punkt</button>' : ''}</div>`;
     card.querySelector('[data-a="iclose"]').addEventListener('click', () => this.closeInfo());
     card.querySelector('[data-a="i3d"]').addEventListener('click', () => this.open3D(lon, lat));
     card.querySelector('[data-a="ipt"]')?.addEventListener('click', () => this.pointForm(lon, lat, d && !d.land && d.depth != null ? Math.round(d.depth) : null));
+    if (sub) this.fillWx(card, id, lon, lat, d.depth);
+  }
+
+  // Vind og bølger akkurat nå i punktet (MET; Open-Meteo der MET ikke har bølger) – kort og enkelt
+  async fillWx(card, id, lon, lat, depth) {
+    const box = card.querySelector('.wx'); if (!box) return;
+    let st = null;
+    try { const S = await import('../three/seastate.js'); const sea = await S.fetchSea(lat, lon); st = S.stateAt(sea, Date.now(), depth || 50); if (!sea.ok.wind && !sea.ok.ocean && !sea.ok.part) st = null; } catch (e) { st = null; }
+    if (id !== this.pickId || !box.isConnected) return;
+    if (!st) { box.innerHTML = '<span class="pmut">Fikk ikke hentet vind og bølger nå</span>'; return; }
+    const DIRS = ['N', 'NØ', 'Ø', 'SØ', 'S', 'SV', 'V', 'NV'], dn = (g) => DIRS[Math.round(((g % 360) + 360) % 360 / 45) % 8];
+    const arr = (g) => `<i class="wxa" style="transform:rotate(${Math.round(g)}deg)" aria-hidden="true">↓</i>`;
+    const wind = st.noWind ? '<span class="pmut">ingen varsel</span>'
+      : `<b class="num">${Math.round(st.ws)}</b> m/s${st.gust != null && st.gust >= st.ws + 2 ? ` <span class="pmut">(kast ${Math.round(st.gust)})</span>` : ''} ${arr(st.wd)} fra ${dn(st.wd)}`;
+    const main = st.sys.slice().sort((a, b) => b.h - a.h)[0], wdir = st.metDir ?? main?.dir;
+    const wave = st.from == null ? '<span class="pmut">ingen varsel her</span>'
+      : `<b class="num">${n1(st.hs)}</b> m${wdir != null ? ` ${arr(wdir)} fra ${dn(wdir)}` : ''}${main && main.tp > 0 && !main.tpEst ? ` <span class="pmut">· ${Math.round(main.tp)} s</span>` : ''}${st.from === 'Open-Meteo' ? ' <span class="pmut">(grovt)</span>' : ''}`;
+    box.innerHTML = `<div><span class="wxl">Vind</span>${wind}</div><div><span class="wxl">Bølger</span>${wave}</div><div class="pmut wxs">Nå · MET${st.from === 'Open-Meteo' ? ', Open-Meteo' : ''}</div>`;
   }
 
   // ---------- Mine punkter (røde nåler med notat) ----------

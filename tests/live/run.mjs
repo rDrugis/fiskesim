@@ -253,6 +253,11 @@ async function shot(name, url, { mobile = false, wait = 12000, act = null, style
   log('bilde', name, errs.length ? 'feil: ' + errs.join(' | ').slice(0, 300) : 'ok', extra ? JSON.stringify(extra).slice(0, 300) : '');
   await ctx.close();
 }
+if (want('wx')) {
+  const act = async (pg) => { await pg.evaluate(() => window.fiskesim.app.pick(5.2955, 60.5348)); await pg.waitForTimeout(9000); return await pg.evaluate(() => document.querySelector('.info')?.innerText); };
+  await shot('wx-pc', '?sted=60.5348,5.2955&z=13', { act });
+  await shot('wx-mob', '?sted=60.5348,5.2955&z=13', { act, mobile: true });
+}
 if (want('dsb')) {
   // hvilke kartdata Det Store Blå henter (bare adresser, ikke innhold)
   const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 } }), pg = await ctx.newPage(), urls = new Map();

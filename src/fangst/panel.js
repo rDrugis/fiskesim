@@ -218,7 +218,7 @@ export class FangstPanel {
       const hm = (iso) => { const d = new Date(iso); return isNaN(d) ? '–' : pad(d.getHours()) + ':' + pad(d.getMinutes()); };
       const tr = w && n(w.trykk3t), nx = td && o(td.neste);
       return `<h3 class="fa-envh">Forholdene da fisken ble tatt</h3><div class="fa-kv">` +
-        (w ? row('Temperatur', fmt(n(w.temp), 1) + ' °C') + row('Vind', `${fmt(n(w.vind), 0)} m/s fra ${esc(dirName(n(w.vindfra)) || '–')}${n(w.kast) != null ? ` (kast ${fmt(n(w.kast), 0)})` : ''}`) +
+        (w ? row('Lufttemperatur', fmt(n(w.temp), 1) + ' °C') + row('Vind', `${fmt(n(w.vind), 0)} m/s fra ${esc(dirName(n(w.vindfra)) || '–')}${n(w.kast) != null ? ` (kast ${fmt(n(w.kast), 0)})` : ''}`) +
           row('Lufttrykk', `${fmt(n(w.trykk), 0)} hPa${tr != null ? (Math.abs(tr) < 1 ? ', stabilt' : tr > 0 ? ', stigende' : ', fallende') : ''}`) + row('Skydekke', fmt(n(w.sky), 0) + ' %') +
           (n(w.nedbor) ? row('Nedbør', fmt(n(w.nedbor), 1) + ' mm/t') : '') + (typeof w.solopp === 'string' && typeof w.solned === 'string' ? row('Sol', hm(w.solopp + 'Z') + '–' + hm(w.solned + 'Z')) : '') : row('Vær', 'ikke tilgjengelig')) +
         (td ? row('Tidevann', `${td.stiger ? 'Stigende' : 'Synkende'}${nx ? ` · ${esc(String(nx.typ || ''))} ${hm(nx.t)}` : ''}`) : row('Tidevann', 'ikke tilgjengelig her')) +
